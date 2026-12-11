@@ -131,79 +131,116 @@ A drone payload looks like:
   "rssi": -117.0,
   "id_type": "Serial Number (ANSI/CTA-2063-A)",
   "freq_mhz": 5756.5,
-  "transport": "",
+  "transport": "OcuSync-O4",
   "seen_by": "wardragon-G6PA14100J63",
   "track_type": "drone"
 }
 ```
 
+An encrypted DJI O4 drone without DragonScope is published as an alert: `id` `drone-alert-<hash>`, `description` `DJI Encrypted (O4) (alert)`, and `lat`/`lon` set to the kit's own position for awareness, not the drone's. There is no distance or bearing field. See [Alerts](https://github.com/alphafox02/DragonSync/blob/main/docs/mqtt-schema.md#alerts) in the schema.
+
 ### Signal payloads (`wardragon/signals`)
 
 Published on the signals topic when `mqtt_signals_enabled = true`. These come from RF-only detectors — FPV analog on 5 GHz, SiK / RFD900 on 900 MHz, and (Elite kits with DragonSig) mLRS on 868 / 915 MHz. Each source uses the same JSON envelope; the identifying and mission-specific fields differ.
 
-**FPV analog signal (no verified position — uses kit GPS as location):**
+Signals have no position of their own. `lat`/`lon` are the kit's position moved by a fixed offset of up to `radius_m` (15 m by default), the same offset for every message from one signal, so the alert can be shown on a map for awareness. They are not the transmitter's location. `sensor_lat`/`sensor_lon` are the kit's position itself.
+
+**FPV analog signal:**
 
 ```json
 {
-  "id": "fpv-alert-5945.200MHz",
-  "description": "FPV Signal",
-  "lat": 27.8003,
-  "lon": -82.6686,
-  "alt": 12.0,
-  "rssi": -90.5,
-  "freq_mhz": 5945.2,
+  "uid": "fpv-alert-5945MHz",
   "signal_type": "fpv",
   "source": "confirm",
+  "callsign": "fpv-alert-5945.200MHz",
+  "description": "FPV Signal",
+  "center_hz": 5945200000.0,
+  "bandwidth_hz": 4200000.0,
+  "pal": null,
+  "ntsc": null,
+  "rssi": -90.5,
+  "snr_db": null,
+  "noise_floor_db": null,
+  "sensor_lat": 27.8003,
+  "sensor_lon": -82.6686,
+  "sensor_alt": 12.0,
+  "lat": 27.800258867923382,
+  "lon": -82.66856959912835,
+  "alt": 12.0,
+  "latitude": 27.800258867923382,
+  "longitude": -82.66856959912835,
+  "gps_accuracy": 15.0,
+  "radius_m": 15.0,
   "seen_by": "wardragon-G6PA14100J63",
-  "track_type": "signal"
+  "observed_at": 1797018478.5
 }
 ```
 
-**mLRS link — RF confirmation only (`mlrs_confirm`)**:
+**mLRS link, RF confirmation only (`mlrs_confirm`):**
 
 ```json
 {
-  "id": "MLRS-LINK-7C85",
-  "description": "MAVLink drone Link 7C85 on mLRS FHSS",
-  "lat": 27.8003,
-  "lon": -82.6686,
-  "alt": 12.0,
-  "rssi": 15.0,
-  "freq_mhz": 920,
+  "uid": "lora_css-link-7C85",
   "signal_type": "lora_css",
   "source": "mlrs_confirm",
-  "has_mavlink": false,
-  "link_id": 31877,
-  "transport": "LoRa-FHSS",
+  "callsign": "MLRS-LINK-7C85",
+  "description": null,
+  "center_hz": 920000000.0,
+  "bandwidth_hz": null,
+  "pal": null,
+  "ntsc": null,
+  "rssi": 15.0,
+  "snr_db": null,
+  "noise_floor_db": null,
+  "sensor_lat": 27.8003,
+  "sensor_lon": -82.6686,
+  "sensor_alt": 12.0,
+  "lat": 27.80038726801392,
+  "lon": -82.66863272814952,
+  "alt": 12.0,
+  "latitude": 27.80038726801392,
+  "longitude": -82.66863272814952,
+  "gps_accuracy": 15.0,
+  "radius_m": 15.0,
   "seen_by": "wardragon-G6PA14100J63",
-  "track_type": "signal"
+  "observed_at": 1797018478.5
 }
 ```
 
-**mLRS link — CRC-clean MAVLink position (`mlrs_reasm`)**. This is the version that elevates to a **tracked drone** on the drone topic in addition to appearing on signals:
+**mLRS link with a CRC-clean MAVLink position (`mlrs_reasm`).** Here `sensor_lat`/`sensor_lon` carry the drone's decoded position. The link is also published on the drone topic as a tracked drone, `drone-MLRS-LINK-7C85`, with the normal drone payload:
 
 ```json
 {
-  "id": "MLRS-LINK-7C85",
-  "description": "MAVLink drone Link 7C85 on mLRS FHSS",
-  "lat": 40.712800,
-  "lon": -74.006000,
-  "alt": 100.0,
-  "rssi": 15.0,
-  "freq_mhz": 920,
+  "uid": "lora_css-link-7C85",
   "signal_type": "lora_css",
   "source": "mlrs_reasm",
-  "has_mavlink": true,
-  "link_id": 31877,
-  "transport": "LoRa-FHSS",
+  "callsign": "MLRS-LINK-7C85",
+  "description": null,
+  "center_hz": 920000000.0,
+  "bandwidth_hz": null,
+  "pal": null,
+  "ntsc": null,
+  "rssi": 15.0,
+  "snr_db": null,
+  "noise_floor_db": null,
+  "sensor_lat": 27.8051,
+  "sensor_lon": -82.6612,
+  "sensor_alt": 100.0,
+  "lat": 27.80518726801392,
+  "lon": -82.66123272959531,
+  "alt": 100.0,
+  "latitude": 27.80518726801392,
+  "longitude": -82.66123272959531,
+  "gps_accuracy": 15.0,
+  "radius_m": 15.0,
   "seen_by": "wardragon-G6PA14100J63",
-  "track_type": "signal"
+  "observed_at": 1797018478.5
 }
 ```
 
-The `id` (e.g. `MLRS-LINK-7C85`) is **stable across every frequency hop** and every reassembly cycle — one hopping mLRS link produces one persistent record, not one-per-channel. See [DragonSig](../software/dragonsig.md) for the full mLRS alert model.
+`callsign` (e.g. `MLRS-LINK-7C85`) is **stable across every frequency hop** and every reassembly cycle: one hopping mLRS link produces one persistent record, not one per channel. See [DragonSig](../software/dragonsig.md) for the full mLRS alert model.
 
-SiK / RFD900 signal payloads follow the same shape, identified by the SiK Net ID rather than a link ID (`drone-900FHSS-NETID-<n>`).
+SiK / RFD900 signals have the same shape, identified by the SiK Net ID: `uid` `gfsk_fhss-netid-<n>`, `callsign` `900FHSS-NETID-<n>`, and `drone-900FHSS-NETID-<n>` on the drone topic once it reports a position.
 
 > **Full schema reference:** every topic, every field, types, always-present vs. conditional notes, plus the complete signal / aircraft / system payloads — see [DragonSync MQTT Payload Schema](https://github.com/alphafox02/DragonSync/blob/main/docs/mqtt-schema.md). That doc lives alongside the code that produces these payloads and is the source of truth.
 
@@ -251,7 +288,7 @@ For each detected drone, HA creates a single device with these entities:
 | `sensor.<id>_freq` | sensor (MHz) | `freq_mhz` | |
 | `sensor.<id>_ua_type` | sensor | `ua_type_name` | |
 | `sensor.<id>_op_id` | sensor | `operator_id` | |
-| `sensor.<id>_transport` | sensor | `transport` | Link layer (empty for OcuSync) |
+| `sensor.<id>_transport` | sensor | `transport` | Link layer, e.g. `WiFi-Beacon`, `OcuSync-O4` |
 | `sensor.<id>_description` | sensor | `description` | Self-ID text |
 | `sensor.<id>_main` | sensor | `description` | Friendly device label |
 
@@ -589,7 +626,7 @@ DragonSync uses async MQTT connect with automatic retry. If the broker is tempor
 
 ### Drone shown but no description / transport / RID metadata
 
-- For OcuSync drones: `transport` is intentionally empty (the receiver doesn't tag link layer for OcuSync). `description` should be populated with the detected DJI model and OcuSync generation (e.g. `DJI Mini 2 (O2)`, `DJI Mavic 3 (O3)`, `DJI Mini 5`). If empty, your `dji-receiver` may be on an older version — pull the latest from `alphafox02/dragonsdr_dji_droneid`.
+- For OcuSync drones: `transport` is `OcuSync-O2`, `OcuSync-O3` or `OcuSync-O4`. `description` should be populated with the detected DJI model and OcuSync generation (e.g. `DJI Mini 2 (O2)`, `DJI Mavic 3 (O3)`, `DJI Mini 5`). If empty, your `dji-receiver` may be on an older version — pull the latest from `alphafox02/dragonsdr_dji_droneid`.
 - For BLE / WiFi RID drones: `description` carries the operator's self-ID text and may be empty if they didn't set one.
 - `rid_make` / `rid_model` / `rid_status` only populate when FAA RID lookup succeeds (requires `rid_enabled = true` and a working RID database / API).
 
