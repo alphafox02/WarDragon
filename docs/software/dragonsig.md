@@ -1,6 +1,6 @@
 # DragonSig
 
-> **Status**: Proprietary. DragonSig source is not currently open. The service ships pre-installed as a binary on **WarDragon Elite** kits — contact us for availability.
+> **Status**: Proprietary. DragonSig source is not currently open, and its detection and decoding techniques are not publicly disclosed. This page describes what DragonSig reports, not how it works. The service ships pre-installed as a binary on **WarDragon Elite** kits — contact us for availability.
 
 DragonSig is the wideband signal-detection service that runs on the **BladeRF (2nd SDR) built into the WarDragon Elite kit**. It complements the base detection stack ([DragonSDR](../hardware/dragonsdr.md) for DJI DroneID, [droneid-go](https://github.com/alphafox02/droneid-go) for WiFi / BLE Remote ID) by covering signal categories that aren't broadcast as Remote ID.
 
@@ -36,9 +36,8 @@ The BladeRF is dedicated to whichever mission DragonSig is configured for at any
 Many racing and custom-built drones use analog 5 GHz video transmitters that are invisible to Remote ID detection. DragonSig:
 
 - Sweeps the 5 GHz FPV band
-- Identifies signals matching the FM envelope characteristic of analog video
-- Classifies as PAL or NTSC where possible
-- Captures grayscale video frames from the detected signal on a separate thread when signal quality permits
+- Confirms analog video transmitters and classifies them as PAL or NTSC where possible
+- Captures video frames from the detected signal when signal quality permits
 - Emits the same alert envelope as the legacy FPV detector — DragonSync ingests without changes
 
 This replaces the older `wardragon-fpv-detect` Python flow on Elite kits.
@@ -51,9 +50,9 @@ DragonSig **detects the link and decodes MAVLink telemetry** — when MAVLink po
 
 ### mLRS *(Active Work)*
 
-**mLRS** is an open long-range LoRa-based control-link protocol used on custom and long-range drones (Matek mR900 and similar). Unlike SiK / RFD900, mLRS is a frequency-hopping LoRa link, so it requires a purpose-built detector — that's the mLRS piece of DragonSig.
+**mLRS** is an open long-range LoRa-based control-link protocol used on custom and long-range drones (Matek mR900 and similar). mLRS is a frequency-hopping LoRa link.
 
-DragonSig's mLRS work goes beyond just detecting the link — it **extracts MAVLink telemetry directly from the mLRS link** and forwards it through the same alert pipeline used for RFD900. When MAVLink position and heading data are recovered, they populate the track's `Location/Vector Message` block instead of falling back to the WarDragon's own GPS.
+DragonSig's mLRS work goes beyond just detecting the link — it **extracts MAVLink telemetry from the mLRS link** and forwards it through the same alert pipeline used for RFD900. When MAVLink position and heading data are recovered, they populate the track's `Location/Vector Message` block instead of falling back to the WarDragon's own GPS.
 
 **Bands**: EU868 and FCC915 are both supported. On the shipping profile the mLRS phase runs at **915 MHz**, so it shares the same 900 MHz antenna as the RFD900 mission — no retune when switching between them.
 
@@ -62,11 +61,11 @@ DragonSig's mLRS work goes beyond just detecting the link — it **extracts MAVL
 | Source | Meaning | Position included? |
 |--------|---------|-------------------|
 | `mlrs_confirm` | RF / link confirmed — a specific mLRS link is present in range | No (RF contact only) |
-| `mlrs_reasm` | Reassembled MAVLink packet where all CRC checks pass **and** GPS coordinates pass sanity checks | **Yes** — full drone position |
+| `mlrs_reasm` | Verified MAVLink position decoded from the link | **Yes** — full drone position |
 
 Only `mlrs_reasm` events elevate an mLRS contact to a tracked drone in DragonSync (with a real lat / lon on the map). `mlrs_confirm` stays visible as an RF contact — you know something is there, just not where.
 
-**Identity**. Each mLRS link is identified by a stable per-link 16-bit identifier that stays the same across every frequency hop, so one hopping aircraft produces one ATAK marker rather than one per channel. In DragonSync output the drone shows up as **`MLRS-LINK-<XXXX>`** where `<XXXX>` is the hex link ID.
+**Identity**. Each mLRS link is identified by a stable per-link identifier that stays the same across every frequency hop, so one hopping aircraft produces one ATAK marker rather than one per channel. In DragonSync output the drone shows up as **`MLRS-LINK-<XXXX>`** where `<XXXX>` is the hex link ID.
 
 ### ELRS *(Planned)*
 
@@ -92,8 +91,8 @@ Source tags for FPV:
 
 | Source tag | Meaning |
 |------------|---------|
-| `energy` | Initial energy-based detection (lower confidence) |
-| `confirm` | Confirmed via classifier (higher confidence) |
+| `energy` | Initial detection (lower confidence) |
+| `confirm` | Confirmed detection (higher confidence) |
 
 ### mLRS alert envelope
 
@@ -133,13 +132,13 @@ Source tags for mLRS:
 | Source tag | Meaning | Elevates to tracked drone? |
 |------------|---------|:---:|
 | `mlrs_confirm` | Link presence confirmed, no verified position yet | No — RF contact only |
-| `mlrs_reasm` | CRC-clean MAVLink packet, GPS coordinates sanity-checked | **Yes** — track with real lat/lon |
+| `mlrs_reasm` | Verified MAVLink position | **Yes** — track with real lat/lon |
 
-DragonSync sees the `MLRS-LINK-<XXXX>` identity as the drone ID, so one hopping link produces one persistent track / one ATAK marker across every frequency hop and every reassembly cycle.
+DragonSync sees the `MLRS-LINK-<XXXX>` identity as the drone ID, so one hopping link produces one persistent track / one ATAK marker across every frequency hop.
 
 ### RFD900 / SiK
 
-The SiK / RFD900 mission uses the same envelope shape with a `signal_type` reflecting the SiK link and a stable `NETID`-based identity — see the mLRS layout above for the general structure.
+The SiK / RFD900 mission uses the same envelope shape with a `signal_type` reflecting the SiK link and a stable identity based on the SiK Net ID — see the mLRS layout above for the general structure.
 
 ## Pipeline Position
 

@@ -180,7 +180,7 @@ The BladeRF is dedicated to whichever mission DragonSig is configured for at any
 
 DragonSig runs on the BladeRF, so DJI DroneID detection on the DragonSDR continues uninterrupted regardless of which DragonSig mission is active.
 
-> DragonSig is proprietary — the binary ships pre-installed on Elite kits. Source is not currently open.
+> DragonSig is proprietary — the binary ships pre-installed on Elite kits. Source is not currently open, and its detection and decoding techniques are not publicly disclosed.
 
 ### FPV Analog — Frequency Coverage
 
@@ -196,26 +196,23 @@ The DragonSig sweep covers the standard 5 GHz FPV race bands and adjacent channe
 | L | 5333-5613 MHz | 8 |
 | X | 4990-5200 MHz | 8 |
 
-### Detection Method
+### FPV Output
 
-1. Wideband FFT energy detector with adaptive thresholding
-2. FM envelope check filters out WiFi / OFDM signals
-3. PAL / NTSC comb-filter classifier confirms analog video
-4. ML-assisted classification (YOLO / ONNX) extends to additional signal types over time
-5. Alerts publish on ZMQ port `4226` in the same JSON envelope as the legacy detector — DragonSync ingests without changes
+- Confirmed analog video transmitters are reported with frequency and, where possible, PAL / NTSC
+- Alerts publish on ZMQ port `4226` in the same JSON envelope as the legacy detector — DragonSync ingests without changes
 
 ### mLRS — Long-Range LoRa Control Link *(Active Work)*
 
-**mLRS** is an open LoRa-based long-range RC control link (Matek mR900 and similar) used on custom and long-range drones. Unlike SiK / RFD900 it's frequency-hopping LoRa, so DragonSig runs a purpose-built LoRa detector for it. Bands supported: **EU868** and **FCC915**.
+**mLRS** is an open LoRa-based long-range RC control link (Matek mR900 and similar) used on custom and long-range drones. It's a frequency-hopping LoRa link. Bands supported: **EU868** and **FCC915**.
 
 DragonSig separates the mLRS output into two alert tiers:
 
 | Source | What It Means | Track type |
 |--------|---------------|------------|
 | `mlrs_confirm` | The mLRS link is confirmed present in range | RF contact — no verified position |
-| `mlrs_reasm` | A MAVLink packet from inside the link has passed all CRC checks and its GPS coordinates pass sanity checks | **Tracked drone** with real lat / lon |
+| `mlrs_reasm` | A verified MAVLink position has been decoded from the link | **Tracked drone** with real lat / lon |
 
-**Identity**. Each mLRS link carries a stable per-link 16-bit identifier that survives every hop. Drones show up as **`MLRS-LINK-<XXXX>`** in DragonSync / MQTT / TAK — one hopping link = one persistent marker.
+**Identity**. Each mLRS link has a stable per-link identifier that survives every hop. Drones show up as **`MLRS-LINK-<XXXX>`** in DragonSync / MQTT / TAK — one hopping link = one persistent marker.
 
 See [DragonSig](dragonsig.md) for the full mLRS envelope and alert structure.
 

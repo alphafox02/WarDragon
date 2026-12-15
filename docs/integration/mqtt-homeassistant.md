@@ -207,7 +207,7 @@ Signals have no position of their own. `lat`/`lon` are the kit's position moved 
 }
 ```
 
-**mLRS link with a CRC-clean MAVLink position (`mlrs_reasm`).** Here `sensor_lat`/`sensor_lon` carry the drone's decoded position. The link is also published on the drone topic as a tracked drone, `drone-MLRS-LINK-7C85`, with the normal drone payload:
+**mLRS link with a verified MAVLink position (`mlrs_reasm`).** Here `sensor_lat`/`sensor_lon` carry the drone's decoded position. The link is also published on the drone topic as a tracked drone, `drone-MLRS-LINK-7C85`, with the normal drone payload:
 
 ```json
 {
@@ -238,7 +238,7 @@ Signals have no position of their own. `lat`/`lon` are the kit's position moved 
 }
 ```
 
-`callsign` (e.g. `MLRS-LINK-7C85`) is **stable across every frequency hop** and every reassembly cycle: one hopping mLRS link produces one persistent record, not one per channel. See [DragonSig](../software/dragonsig.md) for the full mLRS alert model.
+`callsign` (e.g. `MLRS-LINK-7C85`) is **stable across every frequency hop**: one hopping mLRS link produces one persistent record, not one per channel. See [DragonSig](../software/dragonsig.md) for the full mLRS alert model.
 
 SiK / RFD900 signals have the same shape, identified by the SiK Net ID: `uid` `gfsk_fhss-netid-<n>`, `callsign` `900FHSS-NETID-<n>`, and `drone-900FHSS-NETID-<n>` on the drone topic once it reports a position.
 
