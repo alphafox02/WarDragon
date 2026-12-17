@@ -137,7 +137,7 @@ A drone payload looks like:
 }
 ```
 
-An encrypted DJI O4 drone without DragonScope is published as an alert: `id` `drone-alert-<hash>`, `description` `DJI Encrypted (O4) (alert)`, and `lat`/`lon` set to the kit's own position for awareness, not the drone's. There is no distance or bearing field. See [Alerts](https://github.com/alphafox02/DragonSync/blob/main/docs/mqtt-schema.md#alerts) in the schema.
+An encrypted DJI O4 drone without DragonScope is published as an alert: `id` `drone-alert-<hash>`, `description` `DJI Encrypted (O4) (alert)`, and `lat`/`lon` set 5 to 15 m from the kit for awareness, not the drone's position. There is no distance or bearing field. See [Alerts](https://github.com/alphafox02/DragonSync/blob/main/docs/mqtt-schema.md#alerts) in the schema.
 
 ### Signal payloads (`wardragon/signals`)
 
